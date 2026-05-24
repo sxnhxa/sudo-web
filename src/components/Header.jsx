@@ -59,6 +59,18 @@ export default function Header({ activeSection }) {
               </a>
             </li>
           ))}
+          <li className="nav-item">
+            <a
+              href="#login"
+              className="nav-link"
+              onClick={(e) => {
+                e.preventDefault();
+                // TODO: 로그인 페이지 전환 액션 연동 예정
+              }}
+            >
+              Login
+            </a>
+          </li>
         </ul>
       </nav>
     </header>
