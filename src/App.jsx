@@ -2,13 +2,41 @@ import { useState, useEffect, useRef } from 'react';
 import { MdArrowBackIos, MdArrowForwardIos } from "react-icons/md";
 import Header from './components/Header';
 import QuickMenu from './components/QuickMenu';
+import Login from './pages/Login';
+import Signup from './pages/Signup';
+import SignupSuccess from './pages/SignupSuccess';
 import './App.css';
 
 export default function App() {
   const [activeSection, setActiveSection] = useState('main');
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [activeStudy, setActiveStudy] = useState('devops_git');
+  const [currentPage, setCurrentPage] = useState('main');
+  const [user, setUser] = useState(() => {
+    const saved = localStorage.getItem('currentUser');
+    if (saved) {
+      try {
+        return JSON.parse(saved);
+      } catch (e) {
+        console.error('Session restore failed:', e);
+        localStorage.removeItem('currentUser');
+      }
+    }
+    return null;
+  });
+  const [isLoggedIn, setIsLoggedIn] = useState(() => {
+    return localStorage.getItem('currentUser') !== null;
+  });
   const sectionsRef = useRef([]);
+
+  const handleLogout = (e) => {
+    if (e) e.preventDefault();
+    localStorage.removeItem('currentUser');
+    setUser(null);
+    setIsLoggedIn(false);
+    setCurrentPage('main');
+    alert('로그아웃 되었습니다.');
+  };
 
   const studyList = [
     {
@@ -49,10 +77,11 @@ export default function App() {
   };
 
   useEffect(() => {
+    if (currentPage !== 'main') return;
+
     // Array of sections to observe
     const sectionIds = ['main', 'introduction', 'activities', 'study'];
     sectionsRef.current = sectionIds.map(id => document.getElementById(id));
-
 
     const observerOptions = {
       root: null, // Viewport
@@ -81,18 +110,34 @@ export default function App() {
         if (section) observer.unobserve(section);
       });
     };
-  }, []);
+  }, [currentPage]);
 
   return (
-
     <>
       {/* Top Navigation Header */}
-      <Header activeSection={activeSection} />
+      <Header 
+        activeSection={activeSection} 
+        setCurrentPage={setCurrentPage} 
+        user={user}
+        isLoggedIn={isLoggedIn}
+        handleLogout={handleLogout}
+      />
 
       {/* Floating Quick Navigation dots/icons */}
       <QuickMenu />
 
-      <main className="sections-container">
+      {currentPage === 'login' ? (
+        <Login 
+          setCurrentPage={setCurrentPage} 
+          setUser={setUser}
+          setIsLoggedIn={setIsLoggedIn}
+        />
+      ) : currentPage === 'signup' ? (
+        <Signup setCurrentPage={setCurrentPage} />
+      ) : currentPage === 'signup-success' ? (
+        <SignupSuccess setCurrentPage={setCurrentPage} />
+      ) : (
+        <main className="sections-container">
         {/* 1. Main Hero Section */}
         <section id="main" className="section in-view">
           <div className="section-content main-hero">
@@ -266,7 +311,8 @@ export default function App() {
             </div>
           </div>
         </section>
-      </main>
+        </main>
+      )}
     </>
   );
 }

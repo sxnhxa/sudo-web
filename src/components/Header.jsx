@@ -7,7 +7,7 @@ const menuItems = [
   { id: 'study', label: 'Study' }
 ];
 
-export default function Header({ activeSection }) {
+export default function Header({ activeSection, setCurrentPage, isLoggedIn, handleLogout }) {
   const [isScrolled, setIsScrolled] = useState(false);
 
   useEffect(() => {
@@ -25,18 +25,25 @@ export default function Header({ activeSection }) {
 
   const handleNavClick = (e, id) => {
     e.preventDefault();
-    const element = document.getElementById(id);
-    if (element) {
-      // Offset height can be adjusted if needed, since header is 80px
-      const headerOffset = 80;
-      const elementPosition = element.getBoundingClientRect().top;
-      const offsetPosition = elementPosition + window.pageYOffset - headerOffset;
-
-      window.scrollTo({
-        top: offsetPosition,
-        behavior: 'smooth'
-      });
+    if (setCurrentPage) {
+      setCurrentPage('main');
     }
+    
+    // React가 메인 화면을 다시 그릴 시간을 미세하게(50ms) 제공한 뒤 스크롤을 실행합니다.
+    setTimeout(() => {
+      const element = document.getElementById(id);
+      if (element) {
+        // Offset height can be adjusted if needed, since header is 80px
+        const headerOffset = 80;
+        const elementPosition = element.getBoundingClientRect().top;
+        const offsetPosition = elementPosition + window.pageYOffset - headerOffset;
+
+        window.scrollTo({
+          top: offsetPosition,
+          behavior: 'smooth'
+        });
+      }
+    }, 50);
   };
 
   return (
@@ -59,18 +66,32 @@ export default function Header({ activeSection }) {
               </a>
             </li>
           ))}
-          <li className="nav-item">
-            <a
-              href="#login"
-              className="nav-link"
-              onClick={(e) => {
-                e.preventDefault();
-                // TODO: 로그인 페이지 전환 액션 연동 예정
-              }}
-            >
-              Login
-            </a>
-          </li>
+          {isLoggedIn ? (
+            <li className="nav-item">
+              <a
+                href="#logout"
+                className="nav-link"
+                onClick={handleLogout}
+              >
+                Logout
+              </a>
+            </li>
+          ) : (
+            <li className="nav-item">
+              <a
+                href="#login"
+                className="nav-link"
+                onClick={(e) => {
+                  e.preventDefault();
+                  if (setCurrentPage) {
+                    setCurrentPage('login');
+                  }
+                }}
+              >
+                Login
+              </a>
+            </li>
+          )}
         </ul>
       </nav>
     </header>
