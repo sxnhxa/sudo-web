@@ -5,6 +5,7 @@ import QuickMenu from './components/QuickMenu';
 import Login from './pages/Login';
 import Signup from './pages/Signup';
 import SignupSuccess from './pages/SignupSuccess';
+import Board from './pages/Board';
 import './App.css';
 
 export default function App() {
@@ -124,7 +125,7 @@ export default function App() {
       />
 
       {/* Floating Quick Navigation dots/icons */}
-      <QuickMenu />
+      <QuickMenu setCurrentPage={setCurrentPage} />
 
       {currentPage === 'login' ? (
         <Login 
@@ -136,6 +137,14 @@ export default function App() {
         <Signup setCurrentPage={setCurrentPage} />
       ) : currentPage === 'signup-success' ? (
         <SignupSuccess setCurrentPage={setCurrentPage} />
+      ) : currentPage === 'qna' || currentPage === 'recruitment' ? (
+        <Board 
+          key={currentPage}
+          currentTab={currentPage} 
+          setCurrentPage={setCurrentPage} 
+          user={user}
+          isLoggedIn={isLoggedIn}
+        />
       ) : (
         <main className="sections-container">
         {/* 1. Main Hero Section */}

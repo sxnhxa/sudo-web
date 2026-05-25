@@ -6,27 +6,39 @@ const menuItems = [
   {
     id: 'main',
     label: '가입 신청',
-    icon: <FaFileAlt />
+    icon: <FaFileAlt />,
+    page: 'main'
   },
   {
-    id: 'introduction',
+    id: 'kakao',
     label: '카톡 문의',
     icon: <FaPhoneAlt />,
     link: 'https://open.kakao.com/o/sw34o7vi'
   },
   {
-    id: 'activities',
+    id: 'qna',
     label: 'Q&A',
-    icon: <LuMessageCircleQuestion />
+    icon: <LuMessageCircleQuestion />,
+    page: 'qna'
   },
   {
-    id: 'study',
+    id: 'recruitment',
     label: '공모전/해커톤 모집',
-    icon: <FaRegPaperPlane />
+    icon: <FaRegPaperPlane />,
+    page: 'recruitment'
   }
 ];
 
-export default function QuickMenu() {
+export default function QuickMenu({ setCurrentPage }) {
+  const handleItemClick = (e, item) => {
+    if (item.link) return;
+    e.preventDefault();
+    
+    if (setCurrentPage && item.page) {
+      setCurrentPage(item.page);
+    }
+  };
+
   return (
     <div className="quick-menu">
       {menuItems.map((item) => {
@@ -54,16 +66,16 @@ export default function QuickMenu() {
         }
 
         return (
-          <div
+          <button
             key={item.id}
+            onClick={(e) => handleItemClick(e, item)}
             className="quick-item"
             aria-label={item.label}
           >
             {content}
-          </div>
+          </button>
         );
       })}
     </div>
   );
 }
-
