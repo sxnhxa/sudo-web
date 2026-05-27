@@ -7,8 +7,13 @@ const menuItems = [
   { id: 'study', label: 'Study' }
 ];
 
-export default function Header({ activeSection, setCurrentPage, isLoggedIn, handleLogout }) {
+export default function Header({ activeSection, setCurrentPage, isLoggedIn, handleLogout, user }) {
   const [isScrolled, setIsScrolled] = useState(false);
+
+  const dynamicMenuItems = [...menuItems];
+  if (isLoggedIn && user && user.studentId === 'admin') {
+    dynamicMenuItems.unshift({ id: 'admin', label: 'Admin' });
+  }
 
   useEffect(() => {
     const handleScroll = () => {
@@ -25,6 +30,13 @@ export default function Header({ activeSection, setCurrentPage, isLoggedIn, hand
 
   const handleNavClick = (e, id) => {
     e.preventDefault();
+    if (id === 'admin') {
+      if (setCurrentPage) {
+        setCurrentPage('admin');
+      }
+      return;
+    }
+
     if (setCurrentPage) {
       setCurrentPage('main');
     }
@@ -55,7 +67,7 @@ export default function Header({ activeSection, setCurrentPage, isLoggedIn, hand
       
       <nav>
         <ul className="nav-menu">
-          {menuItems.map((item) => (
+          {dynamicMenuItems.map((item) => (
             <li key={item.id} className="nav-item">
               <a
                 href={`#${item.id}`}

@@ -6,6 +6,7 @@ import Login from './pages/Login';
 import Signup from './pages/Signup';
 import SignupSuccess from './pages/SignupSuccess';
 import Board from './pages/Board';
+import Admin from './pages/Admin';
 import './App.css';
 
 export default function App() {
@@ -13,6 +14,8 @@ export default function App() {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [activeStudy, setActiveStudy] = useState('devops_git');
   const [currentPage, setCurrentPage] = useState('main');
+  const [initialPostTitle, setInitialPostTitle] = useState(null);
+  const [initialPostAction, setInitialPostAction] = useState(null);
   const [user, setUser] = useState(() => {
     const saved = localStorage.getItem('currentUser');
     if (saved) {
@@ -30,13 +33,54 @@ export default function App() {
   });
   const sectionsRef = useRef([]);
 
+  useEffect(() => {
+    try {
+      const users = JSON.parse(localStorage.getItem('users') || '[]');
+      const hasAdmin = users.some((u) => u.studentId === 'admin');
+      if (!hasAdmin) {
+        users.push({
+          name: '관리자',
+          studentId: 'admin',
+          password: 'admin',
+          email: 'admin@sudo.com',
+          phone: '01000000000',
+          track1: 'AI응용학과',
+          track2: 'AI응용학과',
+          role: 'admin'
+        });
+        localStorage.setItem('users', JSON.stringify(users));
+      }
+    } catch (error) {
+      console.error('Failed to initialize admin account:', error);
+    }
+  }, []);
+
   const handleLogout = (e) => {
     if (e) e.preventDefault();
     localStorage.removeItem('currentUser');
     setUser(null);
     setIsLoggedIn(false);
     setCurrentPage('main');
+    setInitialPostTitle(null);
+    setInitialPostAction(null);
     alert('로그아웃 되었습니다.');
+  };
+
+  const handleStudyTitleClick = (title) => {
+    setInitialPostTitle(title);
+    setCurrentPage('study');
+  };
+
+  const handleEditStudyFromAdmin = (title) => {
+    setInitialPostTitle(title);
+    setInitialPostAction('edit');
+    setCurrentPage('study');
+  };
+
+  const handleCreateStudyFromAdmin = () => {
+    setInitialPostTitle(null);
+    setInitialPostAction('write');
+    setCurrentPage('study');
   };
 
   const studyList = [
@@ -137,13 +181,21 @@ export default function App() {
         <Signup setCurrentPage={setCurrentPage} />
       ) : currentPage === 'signup-success' ? (
         <SignupSuccess setCurrentPage={setCurrentPage} />
-      ) : currentPage === 'qna' || currentPage === 'recruitment' ? (
+      ) : currentPage === 'admin' ? (
+        <Admin onEditStudy={handleEditStudyFromAdmin} onCreateStudy={handleCreateStudyFromAdmin} />
+      ) : currentPage === 'qna' || currentPage === 'recruitment' || currentPage === 'study' ? (
         <Board 
           key={currentPage}
           currentTab={currentPage} 
           setCurrentPage={setCurrentPage} 
           user={user}
           isLoggedIn={isLoggedIn}
+          initialPostTitle={initialPostTitle}
+          initialPostAction={initialPostAction}
+          clearInitialPostTitle={() => {
+            setInitialPostTitle(null);
+            setInitialPostAction(null);
+          }}
         />
       ) : (
         <main className="sections-container">
@@ -310,7 +362,12 @@ export default function App() {
                   >
                     {activeStudy === study.id && (
                       <>
-                        <h3 className="study-pane-title">{study.title}</h3>
+                        <h3 
+                          className="study-pane-title"
+                          onClick={() => handleStudyTitleClick(study.title)}
+                        >
+                          {study.title}
+                        </h3>
                         <p className="study-pane-desc">{study.desc}</p>
                       </>
                     )}

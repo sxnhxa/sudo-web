@@ -644,6 +644,14 @@ button.quick-item {
   color: var(--text-primary);
   margin-bottom: 1.2rem;
   letter-spacing: 0.5px;
+  cursor: pointer;
+  transition: color var(--transition-fast);
+  display: inline-block;
+}
+
+.study-pane-title:hover {
+  color: var(--accent-color);
+  text-decoration: underline;
 }
 
 .study-pane-desc {
@@ -1294,21 +1302,20 @@ button.quick-item {
 
 .board-submit-btn {
   padding: 0.8rem 2.5rem;
-  background: var(--accent-color);
-  color: var(--bg-primary);
+  background: transparent;
+  color: var(--accent-color);
   border: 1px solid var(--accent-color);
   border-radius: 8px;
   font-size: 1rem;
   font-weight: 700;
   cursor: pointer;
   transition: var(--transition-fast);
-  box-shadow: var(--glow-shadow);
 }
 
 .board-submit-btn:hover {
-  background: var(--accent-hover);
-  border-color: var(--accent-hover);
-  box-shadow: 0 0 20px rgba(0, 195, 255, 0.4);
+  background: var(--accent-color);
+  color: var(--bg-primary);
+  border-color: var(--accent-color);
 }
 
 /* Board Detail View Styles */
@@ -1510,9 +1517,9 @@ button.quick-item {
 }
 
 .comment-submit-btn {
-  background: var(--accent-color);
-  color: var(--bg-primary);
-  border: none;
+  background: transparent;
+  color: var(--accent-color);
+  border: 1px solid var(--accent-color);
   padding: 0 1.5rem;
   border-radius: 8px;
   font-size: 0.95rem;
@@ -1522,11 +1529,13 @@ button.quick-item {
 }
 
 .comment-submit-btn:hover:not(:disabled) {
-  background: var(--accent-hover);
+  background: var(--accent-color);
+  color: var(--bg-primary);
 }
 
 .comment-submit-btn:disabled {
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.1);
   color: rgba(255, 255, 255, 0.3);
   cursor: not-allowed;
 }
@@ -1808,4 +1817,288 @@ button.quick-item {
   .board-section {
     padding: 100px 4.5rem 60px 1.5rem;
   }
+}
+
+/* Admin Dashboard Section Styling */
+.admin-page-section {
+  min-height: 100vh;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: radial-gradient(circle at 10% 20%, rgba(10, 20, 40, 0.8) 0%, var(--bg-primary) 90%);
+  padding: 120px 5% 60px 5%;
+}
+
+.admin-page-container {
+  width: 100%;
+  max-width: 1100px;
+  background: rgba(10, 14, 23, 0.3);
+  border: 1px solid var(--glass-border);
+  border-radius: 16px;
+  padding: 2.5rem;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 15px 35px rgba(0, 0, 0, 0.4);
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+
+.admin-page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid var(--glass-border);
+  padding-bottom: 1.5rem;
+}
+
+.admin-page-title {
+  font-size: 1.8rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  letter-spacing: -0.5px;
+  margin: 0;
+}
+
+.admin-page-badge {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--accent-color);
+  background: transparent;
+  border: none;
+  padding: 0;
+}
+
+.admin-page-table-wrapper {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: 12px;
+  overflow-x: auto;
+  backdrop-filter: blur(8px);
+}
+
+.admin-page-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.admin-page-table th {
+  padding: 1.2rem 1rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  border-bottom: 1px solid var(--glass-border);
+  background: rgba(255, 255, 255, 0.02);
+  white-space: nowrap;
+}
+
+.admin-page-table td {
+  padding: 1.2rem 1rem;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  white-space: nowrap;
+}
+
+.admin-page-table tr:last-child td {
+  border-bottom: none;
+}
+
+.admin-page-table tr:hover td {
+  background: rgba(255, 255, 255, 0.01);
+  color: var(--text-primary);
+}
+
+.user-name-cell {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.admin-role-tag {
+  font-size: 0.7rem;
+  font-weight: 800;
+  padding: 0.1rem 0.4rem;
+  border-radius: 4px;
+  background: rgba(0, 195, 255, 0.15);
+  color: var(--accent-color);
+  border: 1px solid rgba(0, 195, 255, 0.3);
+  text-shadow: 0 0 5px rgba(0, 195, 255, 0.2);
+}
+
+.admin-protected-text {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  opacity: 0.5;
+}
+
+.admin-kick-btn {
+  background: transparent;
+  color: #ff4b4b;
+  border: 1px solid rgba(255, 75, 75, 0.4);
+  padding: 0.4rem 1rem;
+  border-radius: 6px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: var(--transition-fast);
+}
+
+.admin-kick-btn:hover {
+  background: #ff4b4b;
+  color: var(--bg-primary);
+  border-color: #ff4b4b;
+}
+
+.admin-edit-btn {
+  background: transparent;
+  color: var(--accent-color);
+  border: 1px solid rgba(0, 195, 255, 0.4);
+  padding: 0.4rem 1rem;
+  border-radius: 6px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: var(--transition-fast);
+}
+
+.admin-edit-btn:hover {
+  background: var(--accent-color);
+  color: var(--bg-primary);
+  border-color: var(--accent-color);
+}
+
+.admin-write-btn {
+  background: transparent;
+  color: var(--text-primary);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  padding: 0.4rem 1rem;
+  border-radius: 6px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: var(--transition-fast);
+}
+
+.admin-write-btn:hover {
+  background: var(--text-primary);
+  color: var(--bg-primary);
+  border-color: var(--text-primary);
+}
+
+.admin-page-footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 1rem;
+}
+
+.admin-back-btn {
+  padding: 0.8rem 2rem;
+  background: transparent;
+  color: var(--text-primary);
+  border: 1px solid var(--glass-border);
+  border-radius: 8px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: var(--transition-fast);
+}
+
+.admin-back-btn:hover {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: var(--text-primary);
+}
+
+/* Study Board Specific Styles (No card background/border) */
+.study-item-card {
+  background: transparent !important;
+  border-color: transparent !important;
+  border-bottom: 1px solid var(--glass-border) !important;
+  border-radius: 0 !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  box-shadow: none !important;
+}
+
+.study-item-card:hover {
+  background: rgba(255, 255, 255, 0.02) !important;
+}
+
+.study-detail-container {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  padding: 0 !important;
+}
+
+.study-detail-container .detail-content-box {
+  background: transparent !important;
+  border: none !important;
+  backdrop-filter: none !important;
+  padding: 1rem 0 !important;
+  min-height: auto !important;
+}
+
+/* Study Apply Button Styles */
+.study-apply-container {
+  display: flex;
+  justify-content: center;
+  margin: 2.5rem 0 1rem 0;
+}
+
+.study-apply-btn {
+  display: inline-block;
+  padding: 0.8rem 3.5rem;
+  background: var(--accent-color);
+  color: var(--bg-primary);
+  border: 1px solid var(--accent-color);
+  border-radius: 8px;
+  font-size: 1rem;
+  font-weight: 700;
+  text-align: center;
+  cursor: pointer;
+  transition: var(--transition-fast);
+  box-shadow: var(--glow-shadow);
+  text-decoration: none;
+}
+
+.study-apply-btn:hover {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+  box-shadow: 0 0 20px rgba(0, 195, 255, 0.4);
+  transform: translateY(-2px);
+}
+
+.study-apply-btn.applied {
+  background: #ff4b4b !important;
+  color: var(--bg-primary) !important;
+  border: 1px solid #ff4b4b !important;
+  box-shadow: 0 0 20px rgba(255, 75, 75, 0.3) !important;
+}
+
+.study-apply-btn.applied:hover {
+  background: #ff6b6b !important;
+  color: var(--bg-primary) !important;
+  border-color: #ff6b6b !important;
+  box-shadow: 0 0 20px rgba(255, 75, 75, 0.5) !important;
+  transform: translateY(-2px);
+}
+
+.study-title-cell {
+  transition: color var(--transition-fast);
+}
+
+.study-title-cell:hover {
+  color: var(--accent-color) !important;
+  text-decoration: underline;
+}
+
+.date-input {
+  max-width: 180px;
+  text-align: center;
+  color-scheme: dark;
 }

@@ -1,4 +1,4 @@
-import { FaFileAlt, FaPhoneAlt } from 'react-icons/fa';
+import { FaFileAlt, FaPhoneAlt, FaPencilAlt } from 'react-icons/fa';
 import { FaRegPaperPlane } from 'react-icons/fa6';
 import { LuMessageCircleQuestion } from 'react-icons/lu';
 
@@ -26,6 +26,12 @@ const menuItems = [
     label: '공모전/해커톤 모집',
     icon: <FaRegPaperPlane />,
     page: 'recruitment'
+  },
+  {
+    id: 'study',
+    label: '스터디',
+    icon: <FaPencilAlt />,
+    page: 'study'
   }
 ];
 
@@ -33,7 +39,7 @@ export default function QuickMenu({ setCurrentPage }) {
   const handleItemClick = (e, item) => {
     if (item.link) return;
     e.preventDefault();
-    
+
     if (setCurrentPage && item.page) {
       setCurrentPage(item.page);
     }
