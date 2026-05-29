@@ -12,10 +12,61 @@ import './App.css';
 export default function App() {
   const [activeSection, setActiveSection] = useState('main');
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
-  const [activeStudy, setActiveStudy] = useState('devops_git');
   const [currentPage, setCurrentPage] = useState('main');
   const [initialPostTitle, setInitialPostTitle] = useState(null);
   const [initialPostAction, setInitialPostAction] = useState(null);
+  const [studyList, setStudyList] = useState(() => {
+    const saved = localStorage.getItem('sudo_study_posts');
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        return parsed.map(post => ({
+          id: String(post.id),
+          title: post.title,
+          desc: post.content
+        }));
+      } catch (e) {
+        console.error('Failed to parse study posts', e);
+      }
+    }
+    const defaultStudies = [
+      {
+        id: '1',
+        title: 'Devops_git',
+        desc: 'Git의 고급 사용법과 브랜치 전략(Git Flow)을 시작으로, Docker 컨테이너라이제이션 및 GitHub Actions를 이용한 CI/CD 자동화 파이프라인을 구축해 봅니다. 실무 환경에 가까운 인프라 설계와 무중단 배포를 실습하며 개발과 운영을 통합하는 능력을 기릅니다.'
+      },
+      {
+        id: '2',
+        title: 'Physical_AI',
+        desc: '가상 세계를 넘어 실제 물리 공간과 연동되는 인공지능 기술을 연구합니다. 센서 기반의 모션 데이터 분석, 엣지 디바이스(Edge Device) 상에서의 가벼운 컴퓨터 비전 모델 구동 및 로봇 공학 제어의 기초 원리를 탐구하고 프로젝트를 만들어 봅니다.'
+      },
+      {
+        id: '3',
+        title: 'RAG_agent',
+        desc: '단순 질의응답을 넘어 최신 외부 정보를 효율적으로 탐색하고 답변을 구성하는 검색 증강 생성(RAG) 시스템을 구축합니다. 벡터 데이터베이스(Vector DB) 연동, 프롬프트 엔지니어링, 그리고 자율적으로 도구들을 호출하고 의사결정을 내리는 지능형 AI 에이전트를 실습합니다.'
+      },
+      {
+        id: '4',
+        title: 'CS_기초',
+        desc: '컴퓨터 사이언스의 가장 견고한 뼈대가 되는 핵심 이론을 학습합니다. 필수적인 자료구조와 대표적인 알고리즘(정렬, 탐색, 그래프) 분석은 물론, 운영체제(OS)의 가상 메모리 및 멀티스레드 동작 원리, 데이터베이스 트랜잭션, 그리고 컴퓨터 네트워크 프로토콜 기초를 꼼꼼히 정리합니다.'
+      }
+    ];
+    return defaultStudies;
+  });
+
+  const [activeStudy, setActiveStudy] = useState(() => {
+    const saved = localStorage.getItem('sudo_study_posts');
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (parsed.length > 0) return String(parsed[0].id);
+      } catch {
+        // ignore
+      }
+    }
+    return '1';
+  });
+
   const [user, setUser] = useState(() => {
     const saved = localStorage.getItem('currentUser');
     if (saved) {
@@ -55,12 +106,39 @@ export default function App() {
     }
   }, []);
 
+  const handleNavigate = (page) => {
+    setCurrentPage(page);
+    if (page === 'main') {
+      const saved = localStorage.getItem('sudo_study_posts');
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          const mapped = parsed.map(post => ({
+            id: String(post.id),
+            title: post.title,
+            desc: post.content
+          }));
+          setStudyList(mapped);
+
+          if (mapped.length > 0) {
+            const exists = mapped.some(s => String(s.id) === String(activeStudy));
+            if (!exists) {
+              setActiveStudy(String(mapped[0].id));
+            }
+          }
+        } catch (e) {
+          console.error(e);
+        }
+      }
+    }
+  };
+
   const handleLogout = (e) => {
     if (e) e.preventDefault();
     localStorage.removeItem('currentUser');
     setUser(null);
     setIsLoggedIn(false);
-    setCurrentPage('main');
+    handleNavigate('main');
     setInitialPostTitle(null);
     setInitialPostAction(null);
     alert('로그아웃 되었습니다.');
@@ -68,43 +146,20 @@ export default function App() {
 
   const handleStudyTitleClick = (title) => {
     setInitialPostTitle(title);
-    setCurrentPage('study');
+    handleNavigate('study');
   };
 
   const handleEditStudyFromAdmin = (title) => {
     setInitialPostTitle(title);
     setInitialPostAction('edit');
-    setCurrentPage('study');
+    handleNavigate('study');
   };
 
   const handleCreateStudyFromAdmin = () => {
     setInitialPostTitle(null);
     setInitialPostAction('write');
-    setCurrentPage('study');
+    handleNavigate('study');
   };
-
-  const studyList = [
-    {
-      id: 'devops_git',
-      title: 'Devops_git',
-      desc: 'Git의 고급 사용법과 브랜치 전략(Git Flow)을 시작으로, Docker 컨테이너라이제이션 및 GitHub Actions를 이용한 CI/CD 자동화 파이프라인을 구축해 봅니다. 실무 환경에 가까운 인프라 설계와 무중단 배포를 실습하며 개발과 운영을 통합하는 능력을 기릅니다.'
-    },
-    {
-      id: 'pysical_AI',
-      title: 'Physical_AI',
-      desc: '가상 세계를 넘어 실제 물리 공간과 연동되는 인공지능 기술을 연구합니다. 센서 기반의 모션 데이터 분석, 엣지 디바이스(Edge Device) 상에서의 가벼운 컴퓨터 비전 모델 구동 및 로봇 공학 제어의 기초 원리를 탐구하고 프로젝트를 만들어 봅니다.'
-    },
-    {
-      id: 'rag_agent',
-      title: 'RAG_agent',
-      desc: '단순 질의응답을 넘어 최신 외부 정보를 효율적으로 탐색하고 답변을 구성하는 검색 증강 생성(RAG) 시스템을 구축합니다. 벡터 데이터베이스(Vector DB) 연동, 프롬프트 엔지니어링, 그리고 자율적으로 도구들을 호출하고 의사결정을 내리는 지능형 AI 에이전트를 실습합니다.'
-    },
-    {
-      id: 'CS_기초',
-      title: 'CS_기초',
-      desc: '컴퓨터 사이언스의 가장 견고한 뼈대가 되는 핵심 이론을 학습합니다. 필수적인 자료구조와 대표적인 알고리즘(정렬, 탐색, 그래프) 분석은 물론, 운영체제(OS)의 가상 메모리 및 멀티스레드 동작 원리, 데이터베이스 트랜잭션, 그리고 컴퓨터 네트워크 프로토콜 기초를 꼼꼼히 정리합니다.'
-    }
-  ];
 
   const activityImages = [
     { id: 1, url: '/activityimages/SUDO1.jpg', label: '첫 번째 활동 사진' },
@@ -162,32 +217,32 @@ export default function App() {
       {/* Top Navigation Header */}
       <Header 
         activeSection={activeSection} 
-        setCurrentPage={setCurrentPage} 
+        setCurrentPage={handleNavigate} 
         user={user}
         isLoggedIn={isLoggedIn}
         handleLogout={handleLogout}
       />
 
       {/* Floating Quick Navigation dots/icons */}
-      <QuickMenu setCurrentPage={setCurrentPage} />
+      <QuickMenu setCurrentPage={handleNavigate} />
 
       {currentPage === 'login' ? (
         <Login 
-          setCurrentPage={setCurrentPage} 
+          setCurrentPage={handleNavigate} 
           setUser={setUser}
           setIsLoggedIn={setIsLoggedIn}
         />
       ) : currentPage === 'signup' ? (
-        <Signup setCurrentPage={setCurrentPage} />
+        <Signup setCurrentPage={handleNavigate} />
       ) : currentPage === 'signup-success' ? (
-        <SignupSuccess setCurrentPage={setCurrentPage} />
+        <SignupSuccess setCurrentPage={handleNavigate} />
       ) : currentPage === 'admin' ? (
         <Admin onEditStudy={handleEditStudyFromAdmin} onCreateStudy={handleCreateStudyFromAdmin} />
       ) : currentPage === 'qna' || currentPage === 'recruitment' || currentPage === 'study' ? (
         <Board 
           key={currentPage}
           currentTab={currentPage} 
-          setCurrentPage={setCurrentPage} 
+          setCurrentPage={handleNavigate} 
           user={user}
           isLoggedIn={isLoggedIn}
           initialPostTitle={initialPostTitle}
@@ -342,8 +397,8 @@ export default function App() {
                 {studyList.map((study) => (
                   <button
                     key={study.id}
-                    className={`study-tab-btn ${activeStudy === study.id ? 'active' : ''}`}
-                    onClick={() => setActiveStudy(study.id)}
+                    className={`study-tab-btn ${String(activeStudy) === String(study.id) ? 'active' : ''}`}
+                    onClick={() => setActiveStudy(String(study.id))}
                   >
                     {study.title}
                   </button>
@@ -358,9 +413,9 @@ export default function App() {
                 {studyList.map((study) => (
                   <div
                     key={study.id}
-                    className={`study-pane ${activeStudy === study.id ? 'active' : ''}`}
+                    className={`study-pane ${String(activeStudy) === String(study.id) ? 'active' : ''}`}
                   >
-                    {activeStudy === study.id && (
+                    {String(activeStudy) === String(study.id) && (
                       <>
                         <h3 
                           className="study-pane-title"

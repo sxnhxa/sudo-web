@@ -571,11 +571,10 @@ button.quick-item {
 }
 
 .study-tabs {
-  display: flex;
-  justify-content: space-around;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
   gap: 1rem;
   margin-bottom: 1.5rem;
-  flex-wrap: wrap;
 }
 
 .study-tab-btn {
@@ -1739,6 +1738,7 @@ button.quick-item {
   }
   
   .study-tabs {
+    grid-template-columns: repeat(2, 1fr);
     justify-content: center;
   }
   
