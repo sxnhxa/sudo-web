@@ -5,28 +5,39 @@ export default function Login({ setCurrentPage, setUser, setIsLoggedIn }) {
   const [pw, setPw] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setErrorMessage('');
 
     try {
-      const existingUsers = JSON.parse(localStorage.getItem('users') || '[]');
-      const foundUser = existingUsers.find(
-        (user) => user.studentId === id && user.password === pw
-      );
+      const response = await fetch('http://localhost:8080/api/auth/login', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          studentId: id,
+          password: pw
+        })
+      });
 
-      if (foundUser) {
-        localStorage.setItem('currentUser', JSON.stringify(foundUser));
-        setUser(foundUser);
+      const data = await response.json();
+
+      if (response.ok) {
+        // 백엔드에서 받은 JWT 토큰과 유저 세션 정보를 저장
+        localStorage.setItem('token', data.token);
+        localStorage.setItem('currentUser', JSON.stringify(data.user));
+        
+        setUser(data.user);
         setIsLoggedIn(true);
-        alert(`${foundUser.name}님, 환영합니다!`);
+        alert(`${data.user.name}님, 환영합니다!`);
         setCurrentPage('main');
       } else {
-        setErrorMessage('학번(ID) 또는 비밀번호가 일치하지 않습니다.');
+        setErrorMessage(data.message || '학번(ID) 또는 비밀번호가 일치하지 않습니다.');
       }
     } catch (err) {
       console.error('Login failed:', err);
-      setErrorMessage('로그인 처리 중 오류가 발생했습니다.');
+      setErrorMessage('서버와의 통신 중 오류가 발생했습니다.');
     }
   };
 

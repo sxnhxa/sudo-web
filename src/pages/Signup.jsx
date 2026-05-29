@@ -21,7 +21,7 @@ export default function Signup({ setCurrentPage }) {
     }));
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setErrorMessage('');
 
@@ -44,36 +44,34 @@ export default function Signup({ setCurrentPage }) {
       return;
     }
 
-    // localStorage를 통한 모킹 가입 DB 로직
     try {
-      const existingUsers = JSON.parse(localStorage.getItem('users') || '[]');
+      const response = await fetch('http://localhost:8080/api/auth/signup', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          studentId: formData.studentId,
+          name: formData.name,
+          password: formData.password,
+          email: formData.email,
+          phone: formData.phone,
+          track1: formData.track1,
+          track2: formData.track2
+        })
+      });
 
-      // 학번 중복 확인
-      const isDuplicate = existingUsers.some(user => user.studentId === formData.studentId);
-      if (isDuplicate) {
-        setErrorMessage('이미 가입된 학번(ID)입니다.');
-        return;
+      const data = await response.json();
+
+      if (response.ok) {
+        // 성공 시 가입 완료 화면으로 전환
+        setCurrentPage('signup-success');
+      } else {
+        setErrorMessage(data.message || '이미 가입된 학번(ID)입니다.');
       }
-
-      // 새 유저 추가
-      const newUser = {
-        name: formData.name,
-        email: formData.email,
-        password: formData.password,
-        phone: formData.phone,
-        track1: formData.track1,
-        track2: formData.track2,
-        studentId: formData.studentId
-      };
-
-      existingUsers.push(newUser);
-      localStorage.setItem('users', JSON.stringify(existingUsers));
-
-      // 성공 시 가입 완료 화면으로 전환
-      setCurrentPage('signup-success');
     } catch (err) {
       console.error('Registration failed:', err);
-      setErrorMessage('회원가입 처리 중 오류가 발생했습니다.');
+      setErrorMessage('서버와의 통신 중 오류가 발생했습니다.');
     }
   };
 

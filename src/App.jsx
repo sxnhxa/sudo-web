@@ -84,52 +84,37 @@ export default function App() {
   });
   const sectionsRef = useRef([]);
 
-  useEffect(() => {
+  const fetchStudies = async () => {
     try {
-      const users = JSON.parse(localStorage.getItem('users') || '[]');
-      const hasAdmin = users.some((u) => u.studentId === 'admin');
-      if (!hasAdmin) {
-        users.push({
-          name: '관리자',
-          studentId: 'admin',
-          password: 'admin',
-          email: 'admin@sudo.com',
-          phone: '01000000000',
-          track1: 'AI응용학과',
-          track2: 'AI응용학과',
-          role: 'admin'
-        });
-        localStorage.setItem('users', JSON.stringify(users));
+      const res = await fetch('http://localhost:8080/api/posts?category=study');
+      if (res.ok) {
+        const data = await res.json();
+        const mapped = data.map(post => ({
+          id: String(post.id),
+          title: post.title,
+          desc: post.content
+        }));
+        setStudyList(mapped);
+        if (mapped.length > 0) {
+          setActiveStudy(prev => {
+            const exists = mapped.some(s => String(s.id) === String(prev));
+            return exists ? prev : String(mapped[0].id);
+          });
+        }
       }
-    } catch (error) {
-      console.error('Failed to initialize admin account:', error);
+    } catch (e) {
+      console.error('Failed to fetch studies:', e);
     }
+  };
+
+  useEffect(() => {
+    fetchStudies();
   }, []);
 
   const handleNavigate = (page) => {
     setCurrentPage(page);
     if (page === 'main') {
-      const saved = localStorage.getItem('sudo_study_posts');
-      if (saved) {
-        try {
-          const parsed = JSON.parse(saved);
-          const mapped = parsed.map(post => ({
-            id: String(post.id),
-            title: post.title,
-            desc: post.content
-          }));
-          setStudyList(mapped);
-
-          if (mapped.length > 0) {
-            const exists = mapped.some(s => String(s.id) === String(activeStudy));
-            if (!exists) {
-              setActiveStudy(String(mapped[0].id));
-            }
-          }
-        } catch (e) {
-          console.error(e);
-        }
-      }
+      fetchStudies();
     }
   };
 

@@ -1,20 +1,81 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 
 export default function Admin({ onEditStudy, onCreateStudy }) {
   const [currentTab, setCurrentTab] = useState('members'); // 'members' or 'studies'
   const [selectedStudyId, setSelectedStudyId] = useState(null);
 
   // 회원 데이터 상태
-  const [users, setUsers] = useState(() => {
-    return JSON.parse(localStorage.getItem('users') || '[]');
-  });
+  const [users, setUsers] = useState([]);
 
   // 스터디 데이터 상태
-  const [studyPosts, setStudyPosts] = useState(() => {
-    return JSON.parse(localStorage.getItem('sudo_study_posts') || '[]');
-  });
+  const [studyPosts, setStudyPosts] = useState([]);
 
-  const handleDeleteUser = (studentId) => {
+  // 신청자 명단 매핑 상태 (postId -> applicants list)
+  const [applicantsMap, setApplicantsMap] = useState({});
+
+  const fetchMembers = async () => {
+    try {
+      const res = await fetch('http://localhost:8080/api/admin/members', {
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('token')}`
+        }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setUsers(data);
+      }
+    } catch (e) {
+      console.error('Failed to fetch members:', e);
+    }
+  };
+
+  const fetchStudiesAndApplicants = async () => {
+    try {
+      const res = await fetch('http://localhost:8080/api/posts?category=study');
+      if (res.ok) {
+        const postsData = await res.json();
+        setStudyPosts(postsData);
+
+        // 각 스터디 포스트별 신청자 명단 패러렐 조회
+        const token = localStorage.getItem('token');
+        const applicantsPromises = postsData.map(async (post) => {
+          try {
+            const appRes = await fetch(`http://localhost:8080/api/admin/studies/${post.id}/applicants`, {
+              headers: {
+                'Authorization': `Bearer ${token}`
+              }
+            });
+            if (appRes.ok) {
+              const appData = await appRes.json();
+              return { postId: post.id, applicants: appData };
+            }
+          } catch (e) {
+            console.error(`Failed to fetch applicants for study ${post.id}`, e);
+          }
+          return { postId: post.id, applicants: [] };
+        });
+
+        const results = await Promise.all(applicantsPromises);
+        const map = {};
+        results.forEach(r => {
+          map[r.postId] = r.applicants;
+        });
+        setApplicantsMap(map);
+      }
+    } catch (e) {
+      console.error('Failed to fetch study posts in Admin:', e);
+    }
+  };
+
+  useEffect(() => {
+    if (currentTab === 'members') {
+      fetchMembers();
+    } else {
+      fetchStudiesAndApplicants();
+    }
+  }, [currentTab]);
+
+  const handleDeleteUser = async (studentId) => {
     if (studentId === 'admin') {
       alert('관리자 본인 계정은 삭제할 수 없습니다.');
       return;
@@ -23,32 +84,54 @@ export default function Admin({ onEditStudy, onCreateStudy }) {
       return;
     }
 
-    const updatedUsers = users.filter((u) => u.studentId !== studentId);
-    localStorage.setItem('users', JSON.stringify(updatedUsers));
-    setUsers(updatedUsers);
-    alert('탈퇴 처리가 완료되었습니다.');
+    try {
+      const response = await fetch(`http://localhost:8080/api/admin/members/${studentId}`, {
+        method: 'DELETE',
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('token')}`
+        }
+      });
+      if (response.ok) {
+        alert('탈퇴 처리가 완료되었습니다.');
+        fetchMembers();
+      } else {
+        const errorData = await response.json();
+        alert(errorData.message || '탈퇴 처리에 실패했습니다.');
+      }
+    } catch (e) {
+      console.error(e);
+      alert('서버와 통신 중 오류가 발생했습니다.');
+    }
   };
 
-  const handleDeleteStudy = (postId, title) => {
+  const handleDeleteStudy = async (postId, title) => {
     if (!window.confirm(`"${title}" 스터디 게시글을 삭제하시겠습니까?`)) {
       return;
     }
 
-    const updatedPosts = studyPosts.filter((post) => post.id !== postId);
-    localStorage.setItem('sudo_study_posts', JSON.stringify(updatedPosts));
-    setStudyPosts(updatedPosts);
-    alert('스터디 글이 삭제되었습니다.');
+    try {
+      const response = await fetch(`http://localhost:8080/api/posts/${postId}`, {
+        method: 'DELETE',
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('token')}`
+        }
+      });
+      if (response.ok) {
+        alert('스터디 글이 삭제되었습니다.');
+        fetchStudiesAndApplicants();
+      } else {
+        const errorData = await response.json();
+        alert(errorData.message || '스터디 글 삭제에 실패했습니다.');
+      }
+    } catch (e) {
+      console.error(e);
+      alert('서버와 통신 중 오류가 발생했습니다.');
+    }
   };
 
   const handleTabChange = (tab) => {
     setCurrentTab(tab);
     setSelectedStudyId(null);
-    // 탭 전환 시 최신 데이터 동기화
-    if (tab === 'members') {
-      setUsers(JSON.parse(localStorage.getItem('users') || '[]'));
-    } else {
-      setStudyPosts(JSON.parse(localStorage.getItem('sudo_study_posts') || '[]'));
-    }
   };
 
   return (
@@ -150,8 +233,7 @@ export default function Admin({ onEditStudy, onCreateStudy }) {
                       </tr>
                     ) : (
                       studyPosts.map((post) => {
-                        const apps = JSON.parse(localStorage.getItem('sudo_study_applications') || '{}');
-                        const applicantCount = (apps[post.id] || []).length;
+                        const applicantCount = (applicantsMap[post.id] || []).length;
                         return (
                           <tr key={post.id}>
                             <td 
@@ -206,9 +288,7 @@ export default function Admin({ onEditStudy, onCreateStudy }) {
               {selectedStudyId && (() => {
                 const selectedStudy = studyPosts.find(p => p.id === selectedStudyId);
                 if (!selectedStudy) return null;
-                const apps = JSON.parse(localStorage.getItem('sudo_study_applications') || '{}');
-                const applicantIds = apps[selectedStudyId] || [];
-                const applicants = users.filter(u => applicantIds.includes(u.studentId));
+                const applicants = applicantsMap[selectedStudyId] || [];
 
                 return (
                   <div className="admin-applicants-section" style={{ marginTop: '2rem', borderTop: '1px solid var(--glass-border)', paddingTop: '2.5rem' }}>

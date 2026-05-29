@@ -1,30 +1,9 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { FaEdit } from 'react-icons/fa';
 
 export default function Board({ currentTab = 'qna', setCurrentPage, user, isLoggedIn, initialPostTitle, clearInitialPostTitle, initialPostAction }) {
-  // 마운트 시점에 초기 포스트를 미리 찾음
-  const initialSelected = (() => {
-    if (initialPostTitle) {
-      const key = currentTab === 'qna' ? 'sudo_qna_posts' : currentTab === 'recruitment' ? 'sudo_recruit_posts' : 'sudo_study_posts';
-      const saved = localStorage.getItem(key);
-      if (saved) {
-        try {
-          const parsed = JSON.parse(saved);
-          return parsed.find(post => post.title === initialPostTitle) || null;
-        } catch {
-          return null;
-        }
-      }
-    }
-    return null;
-  })();
-
   const [viewMode, setViewMode] = useState(() => {
     if (initialPostAction === 'write') return 'write';
-    if (initialSelected) {
-      if (initialPostAction === 'edit') return 'edit';
-      return 'detail';
-    }
     return 'list';
   });
   const [writeTitle, setWriteTitle] = useState('');
@@ -32,126 +11,110 @@ export default function Board({ currentTab = 'qna', setCurrentPage, user, isLogg
   const [recruitStatus, setRecruitStatus] = useState('모집중'); // '모집중' or '모집종료'
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
-  const [selectedPost, setSelectedPost] = useState(initialSelected);
-  const [posts, setPosts] = useState(() => {
-    const key = currentTab === 'qna'
-      ? 'sudo_qna_posts'
-      : currentTab === 'recruitment'
-        ? 'sudo_recruit_posts'
-        : 'sudo_study_posts';
-    const saved = localStorage.getItem(key);
-    if (saved) {
-      try {
-        let parsed = JSON.parse(saved);
-        let migrated = false;
-        parsed = parsed.map(post => {
-          if (post.title && post.title.endsWith(' 스터디원 모집')) {
-            migrated = true;
-            return { ...post, title: post.title.replace(' 스터디원 모집', '') };
-          }
-          return post;
-        });
-        if (migrated) {
-          localStorage.setItem(key, JSON.stringify(parsed));
-        }
-        return parsed;
-      } catch (e) {
-        console.error('Failed to parse posts from localStorage', e);
-      }
-    }
-    
-    if (currentTab === 'study') {
-      const defaultStudyPosts = [
-        {
-          id: 1,
-          title: 'Devops_git',
-          content: 'Git의 고급 사용법과 브랜치 전략(Git Flow)을 시작으로, Docker 컨테이너라이제이션 및 GitHub Actions를 이용한 CI/CD 자동화 파이프라인을 구축해 봅니다. 실무 환경에 가까운 인프라 설계와 무중단 배포를 실습하며 개발과 운영을 통합하는 능력을 기릅니다.',
-          author: '관리자',
-          studentId: 'admin',
-          date: '2026-05-27',
-          status: '모집중'
-        },
-        {
-          id: 2,
-          title: 'Physical_AI',
-          content: '가상 세계를 넘어 실제 물리 공간과 연동되는 인공지능 기술을 연구합니다. 센서 기반의 모션 데이터 분석, 엣지 디바이스(Edge Device) 상에서의 가벼운 컴퓨터 비전 모델 구동 및 로봇 공학 제어의 기초 원리를 탐구하고 프로젝트를 만들어 봅니다.',
-          author: '관리자',
-          studentId: 'admin',
-          date: '2026-05-27',
-          status: '모집중'
-        },
-        {
-          id: 3,
-          title: 'RAG_agent',
-          content: '단순 질의응답을 넘어 최신 외부 정보를 효율적으로 탐색하고 답변을 구성하는 검색 증강 생성(RAG) 시스템을 구축합니다. 벡터 데이터베이스(Vector DB) 연동, 프롬프트 엔지니어링, 그리고 자율적으로 도구들을 호출하고 의사결정을 내리는 지능형 AI 에이전트를 실습합니다.',
-          author: '관리자',
-          studentId: 'admin',
-          date: '2026-05-27',
-          status: '모집중'
-        },
-        {
-          id: 4,
-          title: 'CS_기초',
-          content: '컴퓨터 사이언스의 가장 견고한 뼈대가 되는 핵심 이론을 학습합니다. 필수적인 자료구조와 대표적인 알고리즘(정렬, 탐색, 그래프) 분석은 물론, 운영체제(OS)의 가상 메모리 및 멀티스레드 동작 원리, 데이터베이스 트랜잭션, 그리고 컴퓨터 네트워크 프로토콜 기초를 꼼꼼히 정리합니다.',
-          author: '관리자',
-          studentId: 'admin',
-          date: '2026-05-27',
-          status: '모집중'
-        }
-      ];
-      localStorage.setItem('sudo_study_posts', JSON.stringify(defaultStudyPosts));
-      return defaultStudyPosts;
-    }
-    return [];
-  });
+  const [selectedPost, setSelectedPost] = useState(null);
+  const [posts, setPosts] = useState([]);
 
   // 수정용 임시 상태
-  const [editTitle, setEditTitle] = useState(initialSelected ? initialSelected.title : '');
-  const [editContent, setEditContent] = useState(initialSelected ? initialSelected.content : '');
-  const [editStatus, setEditStatus] = useState(initialSelected && initialSelected.status ? initialSelected.status : '모집중');
-  const [editStartDate, setEditStartDate] = useState(initialSelected ? (initialSelected.startDate || '') : '');
-  const [editEndDate, setEditEndDate] = useState(initialSelected ? (initialSelected.endDate || '') : '');
+  const [editTitle, setEditTitle] = useState('');
+  const [editContent, setEditContent] = useState('');
+  const [editStatus, setEditStatus] = useState('모집중');
+  const [editStartDate, setEditStartDate] = useState('');
+  const [editEndDate, setEditEndDate] = useState('');
 
   // 댓글 상태
-  const [comments, setComments] = useState(() => {
-    if (initialPostTitle) {
-      const key = currentTab === 'qna' ? 'sudo_qna_posts' : currentTab === 'recruitment' ? 'sudo_recruit_posts' : 'sudo_study_posts';
-      const saved = localStorage.getItem(key);
-      if (saved) {
-        try {
-          const parsed = JSON.parse(saved);
-          const found = parsed.find(post => post.title === initialPostTitle);
-          if (found) {
-            const commentKey = `sudo_comments_${found.id}`;
-            const savedComments = localStorage.getItem(commentKey);
-            if (savedComments) {
-              return JSON.parse(savedComments);
-            }
-          }
-        } catch {
-          // ignore
-        }
-      }
-    }
-    return [];
-  });
+  const [comments, setComments] = useState([]);
   const [commentText, setCommentText] = useState('');
   const [editingCommentId, setEditingCommentId] = useState(null);
   const [editingCommentText, setEditingCommentText] = useState('');
 
   // 신청한 스터디 ID 리스트
-  const [appliedStudies, setAppliedStudies] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem('sudo_applied_studies') || '[]');
-    } catch {
-      return [];
-    }
-  });
+  const [appliedStudies, setAppliedStudies] = useState([]);
 
   // 작성자 권한 여부
   const isAuthor = !!(isLoggedIn && user && selectedPost && user.studentId === selectedPost.studentId);
 
-  const handleApplyToggle = (postId) => {
+  // 게시글 로드 함수
+  const fetchPosts = async () => {
+    try {
+      const res = await fetch(`http://localhost:8080/api/posts?category=${currentTab}`);
+      if (res.ok) {
+        const data = await res.json();
+        setPosts(data);
+
+        // initialPostTitle 처리
+        if (initialPostTitle) {
+          const found = data.find(post => post.title === initialPostTitle);
+          if (found) {
+            setSelectedPost(found);
+            if (initialPostAction === 'edit') {
+              setViewMode('edit');
+              setEditTitle(found.title);
+              setEditContent(found.content);
+              setEditStatus(found.status || '모집중');
+              setEditStartDate(found.startDate || '');
+              setEditEndDate(found.endDate || '');
+            } else {
+              setViewMode('detail');
+            }
+          }
+        }
+      }
+    } catch (e) {
+      console.error('Failed to fetch posts:', e);
+    }
+  };
+
+  // 탭 변경 시 게시글 목록 로딩
+  useEffect(() => {
+    fetchPosts();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentTab]);
+
+  // 상세 보기 시 댓글 조회
+  useEffect(() => {
+    if (selectedPost && selectedPost.id) {
+      const fetchComments = async () => {
+        try {
+          const res = await fetch(`http://localhost:8080/api/comments?postId=${selectedPost.id}`);
+          if (res.ok) {
+            const data = await res.json();
+            setComments(data);
+          }
+        } catch (e) {
+          console.error('Failed to fetch comments:', e);
+        }
+      };
+      fetchComments();
+    } else {
+      setComments([]);
+    }
+  }, [selectedPost]);
+
+  // 로그인 상태 변화 혹은 마운트 시 신청한 스터디 목록 조회
+  useEffect(() => {
+    if (isLoggedIn) {
+      const fetchAppliedStudies = async () => {
+        try {
+          const res = await fetch('http://localhost:8080/api/studies/me/applied', {
+            headers: {
+              'Authorization': `Bearer ${localStorage.getItem('token')}`
+            }
+          });
+          if (res.ok) {
+            const data = await res.json();
+            setAppliedStudies(data);
+          }
+        } catch (e) {
+          console.error('Failed to fetch applied studies:', e);
+        }
+      };
+      fetchAppliedStudies();
+    } else {
+      setAppliedStudies([]);
+    }
+  }, [isLoggedIn]);
+
+  const handleApplyToggle = async (postId) => {
     if (!isLoggedIn) {
       alert('로그인이 필요한 서비스입니다.');
       if (setCurrentPage) {
@@ -160,44 +123,38 @@ export default function Board({ currentTab = 'qna', setCurrentPage, user, isLogg
       return;
     }
 
-    let updated;
     const isCurrentlyApplied = appliedStudies.includes(postId);
+    const confirmMsg = isCurrentlyApplied ? '신청을 취소하시겠습니까?' : '신청하시겠습니까?';
 
-    if (isCurrentlyApplied) {
-      if (window.confirm('신청을 취소하시겠습니까?')) {
-        updated = appliedStudies.filter(id => id !== postId);
-        localStorage.setItem('sudo_applied_studies', JSON.stringify(updated));
-        setAppliedStudies(updated);
-
-        // 전체 신청 목록에서도 제거
-        const apps = JSON.parse(localStorage.getItem('sudo_study_applications') || '{}');
-        if (apps[postId]) {
-          apps[postId] = apps[postId].filter(id => id !== user.studentId);
-          localStorage.setItem('sudo_study_applications', JSON.stringify(apps));
+    if (window.confirm(confirmMsg)) {
+      try {
+        const response = await fetch(`http://localhost:8080/api/studies/${postId}/apply`, {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${localStorage.getItem('token')}`
+          }
+        });
+        if (response.ok) {
+          const data = await response.json();
+          if (data.applied) {
+            setAppliedStudies(prev => [...prev, postId]);
+            alert('신청되었습니다.');
+          } else {
+            setAppliedStudies(prev => prev.filter(id => id !== postId));
+            alert('신청이 취소되었습니다.');
+          }
+        } else {
+          const errorData = await response.json();
+          alert(errorData.message || '신청 처리에 실패했습니다.');
         }
-
-        alert('신청이 취소되었습니다.');
+      } catch (e) {
+        console.error(e);
+        alert('서버와 통신 중 오류가 발생했습니다.');
       }
-    } else {
-      updated = [...appliedStudies, postId];
-      localStorage.setItem('sudo_applied_studies', JSON.stringify(updated));
-      setAppliedStudies(updated);
-
-      // 전체 신청 목록에 추가
-      const apps = JSON.parse(localStorage.getItem('sudo_study_applications') || '{}');
-      if (!apps[postId]) {
-        apps[postId] = [];
-      }
-      if (!apps[postId].includes(user.studentId)) {
-        apps[postId].push(user.studentId);
-      }
-      localStorage.setItem('sudo_study_applications', JSON.stringify(apps));
-
-      alert('신청되었습니다.');
     }
   };
 
-  const handleCommentSubmit = (e) => {
+  const handleCommentSubmit = async (e) => {
     e.preventDefault();
     if (!isLoggedIn || !user) {
       alert('로그인이 필요한 서비스입니다.');
@@ -208,33 +165,61 @@ export default function Board({ currentTab = 'qna', setCurrentPage, user, isLogg
     }
     if (!commentText.trim()) return;
 
-    const today = new Date();
-    const year = today.getFullYear();
-    const month = String(today.getMonth() + 1).padStart(2, '0');
-    const day = String(today.getDate()).padStart(2, '0');
-    const currentDateString = `${year}-${month}-${day}`;
-
-    const newComment = {
-      id: Date.now(),
-      author: user.name,
-      studentId: user.studentId,
-      content: commentText,
-      date: currentDateString,
-    };
-
-    const updatedComments = [newComment, ...comments];
-    const key = `sudo_comments_${selectedPost.id}`;
-    localStorage.setItem(key, JSON.stringify(updatedComments));
-    setComments(updatedComments);
-    setCommentText('');
+    try {
+      const response = await fetch('http://localhost:8080/api/comments', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${localStorage.getItem('token')}`
+        },
+        body: JSON.stringify({
+          postId: selectedPost.id,
+          content: commentText
+        })
+      });
+      if (response.ok) {
+        setCommentText('');
+        // 댓글 새로고침
+        const res = await fetch(`http://localhost:8080/api/comments?postId=${selectedPost.id}`);
+        if (res.ok) {
+          const data = await res.json();
+          setComments(data);
+        }
+      } else {
+        const errorData = await response.json();
+        alert(errorData.message || '댓글 등록에 실패했습니다.');
+      }
+    } catch (err) {
+      console.error(err);
+      alert('서버와 통신 중 오류가 발생했습니다.');
+    }
   };
 
-  const handleCommentDelete = (commentId) => {
+  const handleCommentDelete = async (commentId) => {
     if (!window.confirm('댓글을 삭제하시겠습니까?')) return;
-    const updatedComments = comments.filter((comment) => comment.id !== commentId);
-    const key = `sudo_comments_${selectedPost.id}`;
-    localStorage.setItem(key, JSON.stringify(updatedComments));
-    setComments(updatedComments);
+
+    try {
+      const response = await fetch(`http://localhost:8080/api/comments/${commentId}`, {
+        method: 'DELETE',
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('token')}`
+        }
+      });
+      if (response.ok) {
+        // 댓글 새로고침
+        const res = await fetch(`http://localhost:8080/api/comments?postId=${selectedPost.id}`);
+        if (res.ok) {
+          const data = await res.json();
+          setComments(data);
+        }
+      } else {
+        const errorData = await response.json();
+        alert(errorData.message || '댓글 삭제에 실패했습니다.');
+      }
+    } catch (err) {
+      console.error(err);
+      alert('서버와 통신 중 오류가 발생했습니다.');
+    }
   };
 
   const handleCommentEditStart = (comment) => {
@@ -247,19 +232,38 @@ export default function Board({ currentTab = 'qna', setCurrentPage, user, isLogg
     setEditingCommentText('');
   };
 
-  const handleCommentEditSubmit = (e, commentId) => {
+  const handleCommentEditSubmit = async (e, commentId) => {
     e.preventDefault();
     if (!editingCommentText.trim()) return;
 
-    const updatedComments = comments.map((comment) =>
-      comment.id === commentId ? { ...comment, content: editingCommentText } : comment
-    );
-
-    const key = `sudo_comments_${selectedPost.id}`;
-    localStorage.setItem(key, JSON.stringify(updatedComments));
-    setComments(updatedComments);
-    setEditingCommentId(null);
-    setEditingCommentText('');
+    try {
+      const response = await fetch(`http://localhost:8080/api/comments/${commentId}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${localStorage.getItem('token')}`
+        },
+        body: JSON.stringify({
+          content: editingCommentText
+        })
+      });
+      if (response.ok) {
+        setEditingCommentId(null);
+        setEditingCommentText('');
+        // 댓글 새로고침
+        const res = await fetch(`http://localhost:8080/api/comments?postId=${selectedPost.id}`);
+        if (res.ok) {
+          const data = await res.json();
+          setComments(data);
+        }
+      } else {
+        const errorData = await response.json();
+        alert(errorData.message || '댓글 수정에 실패했습니다.');
+      }
+    } catch (err) {
+      console.error(err);
+      alert('서버와 통신 중 오류가 발생했습니다.');
+    }
   };
 
   const handleTabChange = (tab) => {
@@ -329,19 +333,6 @@ export default function Board({ currentTab = 'qna', setCurrentPage, user, isLogg
     if (clearInitialPostTitle) {
       clearInitialPostTitle();
     }
-
-    const key = `sudo_comments_${post.id}`;
-    const saved = localStorage.getItem(key);
-    if (saved) {
-      try {
-        setComments(JSON.parse(saved));
-      } catch (e) {
-        console.error('Failed to parse comments', e);
-        setComments([]);
-      }
-    } else {
-      setComments([]);
-    }
   };
 
   const handleEditClick = () => {
@@ -356,61 +347,83 @@ export default function Board({ currentTab = 'qna', setCurrentPage, user, isLogg
     setViewMode('edit');
   };
 
-  const handleEditSubmit = (e) => {
+  const handleEditSubmit = async (e) => {
     e.preventDefault();
     if (!selectedPost) return;
 
-    const updatedPost = {
-      ...selectedPost,
+    const bodyData = {
       title: editTitle,
-      content: editContent,
+      content: editContent
     };
 
     if (currentTab === 'recruitment' || currentTab === 'study') {
-      updatedPost.status = editStatus;
+      bodyData.status = editStatus;
     }
 
     if (currentTab === 'recruitment') {
-      updatedPost.startDate = editStartDate;
-      updatedPost.endDate = editEndDate;
+      bodyData.startDate = editStartDate;
+      bodyData.endDate = editEndDate;
     }
 
-    const updatedPosts = posts.map((post) =>
-      post.id === selectedPost.id ? updatedPost : post
-    );
-
-    const key = currentTab === 'qna'
-      ? 'sudo_qna_posts'
-      : currentTab === 'recruitment'
-        ? 'sudo_recruit_posts'
-        : 'sudo_study_posts';
-    localStorage.setItem(key, JSON.stringify(updatedPosts));
-    setPosts(updatedPosts);
-    setSelectedPost(updatedPost);
-    setViewMode('detail');
-    setEditingCommentId(null);
-    setEditingCommentText('');
+    try {
+      const response = await fetch(`http://localhost:8080/api/posts/${selectedPost.id}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${localStorage.getItem('token')}`
+        },
+        body: JSON.stringify(bodyData)
+      });
+      if (response.ok) {
+        alert('게시글이 수정되었습니다.');
+        const updatedPost = {
+          ...selectedPost,
+          title: editTitle,
+          content: editContent,
+          status: (currentTab === 'recruitment' || currentTab === 'study') ? editStatus : undefined,
+          startDate: currentTab === 'recruitment' ? editStartDate : undefined,
+          endDate: currentTab === 'recruitment' ? editEndDate : undefined
+        };
+        setSelectedPost(updatedPost);
+        fetchPosts();
+        setViewMode('detail');
+      } else {
+        const errorData = await response.json();
+        alert(errorData.message || '게시글 수정에 실패했습니다.');
+      }
+    } catch (err) {
+      console.error(err);
+      alert('서버와 통신 중 오류가 발생했습니다.');
+    }
   };
 
-  const handleDeleteClick = () => {
+  const handleDeleteClick = async () => {
     if (!selectedPost) return;
     if (!window.confirm('정말 삭제하시겠습니까?')) return;
 
-    const updatedPosts = posts.filter((post) => post.id !== selectedPost.id);
-    const key = currentTab === 'qna'
-      ? 'sudo_qna_posts'
-      : currentTab === 'recruitment'
-        ? 'sudo_recruit_posts'
-        : 'sudo_study_posts';
-    localStorage.setItem(key, JSON.stringify(updatedPosts));
-    setPosts(updatedPosts);
-    setSelectedPost(null);
-    setViewMode('list');
-    setEditingCommentId(null);
-    setEditingCommentText('');
+    try {
+      const response = await fetch(`http://localhost:8080/api/posts/${selectedPost.id}`, {
+        method: 'DELETE',
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('token')}`
+        }
+      });
+      if (response.ok) {
+        alert('게시글이 삭제되었습니다.');
+        fetchPosts();
+        setSelectedPost(null);
+        setViewMode('list');
+      } else {
+        const errorData = await response.json();
+        alert(errorData.message || '게시글 삭제에 실패했습니다.');
+      }
+    } catch (err) {
+      console.error(err);
+      alert('서버와 통신 중 오류가 발생했습니다.');
+    }
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!isLoggedIn || !user) {
       alert('로그인이 필요한 서비스입니다.');
@@ -420,48 +433,47 @@ export default function Board({ currentTab = 'qna', setCurrentPage, user, isLogg
       return;
     }
 
-    const today = new Date();
-    const year = today.getFullYear();
-    const month = String(today.getMonth() + 1).padStart(2, '0');
-    const day = String(today.getDate()).padStart(2, '0');
-    const currentDateString = `${year}-${month}-${day}`;
-
-    const newPost = {
-      id: Date.now(),
+    const bodyData = {
+      category: currentTab,
       title: writeTitle,
-      content: writeContent,
-      author: user.name,
-      studentId: user.studentId,
-      date: currentDateString,
+      content: writeContent
     };
 
     if (currentTab === 'recruitment' || currentTab === 'study') {
-      newPost.status = recruitStatus; // '모집중' or '모집종료'
+      bodyData.status = recruitStatus;
     }
 
     if (currentTab === 'recruitment') {
-      newPost.startDate = startDate;
-      newPost.endDate = endDate;
+      bodyData.startDate = startDate;
+      bodyData.endDate = endDate;
     }
 
-    const updatedPosts = [newPost, ...posts];
-    const key = currentTab === 'qna'
-      ? 'sudo_qna_posts'
-      : currentTab === 'recruitment'
-        ? 'sudo_recruit_posts'
-        : 'sudo_study_posts';
-    localStorage.setItem(key, JSON.stringify(updatedPosts));
-    setPosts(updatedPosts);
-
-    setViewMode('list');
-    setWriteTitle('');
-    setWriteContent('');
-    setRecruitStatus('모집중');
-    setStartDate('');
-    setEndDate('');
-    setSelectedPost(null);
-    setEditingCommentId(null);
-    setEditingCommentText('');
+    try {
+      const response = await fetch('http://localhost:8080/api/posts', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${localStorage.getItem('token')}`
+        },
+        body: JSON.stringify(bodyData)
+      });
+      if (response.ok) {
+        alert('게시글이 성공적으로 등록되었습니다.');
+        fetchPosts();
+        setViewMode('list');
+        setWriteTitle('');
+        setWriteContent('');
+        setRecruitStatus('모집중');
+        setStartDate('');
+        setEndDate('');
+      } else {
+        const errorData = await response.json();
+        alert(errorData.message || '게시글 등록에 실패했습니다.');
+      }
+    } catch (err) {
+      console.error(err);
+      alert('서버와 통신 중 오류가 발생했습니다.');
+    }
   };
 
   return (
