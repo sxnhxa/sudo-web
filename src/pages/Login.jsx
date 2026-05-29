@@ -1,5 +1,7 @@
 import { useState } from 'react';
 
+const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:8080';
+
 export default function Login({ setCurrentPage, setUser, setIsLoggedIn }) {
   const [id, setId] = useState('');
   const [pw, setPw] = useState('');
@@ -10,7 +12,7 @@ export default function Login({ setCurrentPage, setUser, setIsLoggedIn }) {
     setErrorMessage('');
 
     try {
-      const response = await fetch('http://localhost:8080/api/auth/login', {
+      const response = await fetch(`${baseUrl}/api/auth/login`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'

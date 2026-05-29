@@ -86,7 +86,8 @@ export default function App() {
 
   const fetchStudies = async () => {
     try {
-      const res = await fetch('http://localhost:8080/api/posts?category=study');
+      const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:8080';
+      const res = await fetch(`${baseUrl}/api/posts?category=study`);
       if (res.ok) {
         const data = await res.json();
         const mapped = data.map(post => ({

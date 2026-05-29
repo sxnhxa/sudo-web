@@ -1,5 +1,7 @@
 import { useState } from 'react';
 
+const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:8080';
+
 export default function Signup({ setCurrentPage }) {
   const [formData, setFormData] = useState({
     name: '',
@@ -45,7 +47,7 @@ export default function Signup({ setCurrentPage }) {
     }
 
     try {
-      const response = await fetch('http://localhost:8080/api/auth/signup', {
+      const response = await fetch(`${baseUrl}/api/auth/signup`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'

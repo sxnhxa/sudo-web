@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react';
 
+const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:8080';
+
 export default function Admin({ onEditStudy, onCreateStudy }) {
   const [currentTab, setCurrentTab] = useState('members'); // 'members' or 'studies'
   const [selectedStudyId, setSelectedStudyId] = useState(null);
@@ -15,7 +17,7 @@ export default function Admin({ onEditStudy, onCreateStudy }) {
 
   const fetchMembers = async () => {
     try {
-      const res = await fetch('http://localhost:8080/api/admin/members', {
+      const res = await fetch(`${baseUrl}/api/admin/members`, {
         headers: {
           'Authorization': `Bearer ${localStorage.getItem('token')}`
         }
@@ -31,7 +33,7 @@ export default function Admin({ onEditStudy, onCreateStudy }) {
 
   const fetchStudiesAndApplicants = async () => {
     try {
-      const res = await fetch('http://localhost:8080/api/posts?category=study');
+      const res = await fetch(`${baseUrl}/api/posts?category=study`);
       if (res.ok) {
         const postsData = await res.json();
         setStudyPosts(postsData);
@@ -40,7 +42,7 @@ export default function Admin({ onEditStudy, onCreateStudy }) {
         const token = localStorage.getItem('token');
         const applicantsPromises = postsData.map(async (post) => {
           try {
-            const appRes = await fetch(`http://localhost:8080/api/admin/studies/${post.id}/applicants`, {
+            const appRes = await fetch(`${baseUrl}/api/admin/studies/${post.id}/applicants`, {
               headers: {
                 'Authorization': `Bearer ${token}`
               }
@@ -85,7 +87,7 @@ export default function Admin({ onEditStudy, onCreateStudy }) {
     }
 
     try {
-      const response = await fetch(`http://localhost:8080/api/admin/members/${studentId}`, {
+      const response = await fetch(`${baseUrl}/api/admin/members/${studentId}`, {
         method: 'DELETE',
         headers: {
           'Authorization': `Bearer ${localStorage.getItem('token')}`
@@ -110,7 +112,7 @@ export default function Admin({ onEditStudy, onCreateStudy }) {
     }
 
     try {
-      const response = await fetch(`http://localhost:8080/api/posts/${postId}`, {
+      const response = await fetch(`${baseUrl}/api/posts/${postId}`, {
         method: 'DELETE',
         headers: {
           'Authorization': `Bearer ${localStorage.getItem('token')}`

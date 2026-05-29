@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import { FaEdit } from 'react-icons/fa';
 
+const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:8080';
+
 export default function Board({ currentTab = 'qna', setCurrentPage, user, isLoggedIn, initialPostTitle, clearInitialPostTitle, initialPostAction }) {
   const [viewMode, setViewMode] = useState(() => {
     if (initialPostAction === 'write') return 'write';
@@ -36,7 +38,7 @@ export default function Board({ currentTab = 'qna', setCurrentPage, user, isLogg
   // 게시글 로드 함수
   const fetchPosts = async () => {
     try {
-      const res = await fetch(`http://localhost:8080/api/posts?category=${currentTab}`);
+      const res = await fetch(`${baseUrl}/api/posts?category=${currentTab}`);
       if (res.ok) {
         const data = await res.json();
         setPosts(data);
@@ -75,7 +77,7 @@ export default function Board({ currentTab = 'qna', setCurrentPage, user, isLogg
     if (selectedPost && selectedPost.id) {
       const fetchComments = async () => {
         try {
-          const res = await fetch(`http://localhost:8080/api/comments?postId=${selectedPost.id}`);
+          const res = await fetch(`${baseUrl}/api/comments?postId=${selectedPost.id}`);
           if (res.ok) {
             const data = await res.json();
             setComments(data);
@@ -95,7 +97,7 @@ export default function Board({ currentTab = 'qna', setCurrentPage, user, isLogg
     if (isLoggedIn) {
       const fetchAppliedStudies = async () => {
         try {
-          const res = await fetch('http://localhost:8080/api/studies/me/applied', {
+          const res = await fetch(`${baseUrl}/api/studies/me/applied`, {
             headers: {
               'Authorization': `Bearer ${localStorage.getItem('token')}`
             }
@@ -128,7 +130,7 @@ export default function Board({ currentTab = 'qna', setCurrentPage, user, isLogg
 
     if (window.confirm(confirmMsg)) {
       try {
-        const response = await fetch(`http://localhost:8080/api/studies/${postId}/apply`, {
+        const response = await fetch(`${baseUrl}/api/studies/${postId}/apply`, {
           method: 'POST',
           headers: {
             'Authorization': `Bearer ${localStorage.getItem('token')}`
@@ -166,7 +168,7 @@ export default function Board({ currentTab = 'qna', setCurrentPage, user, isLogg
     if (!commentText.trim()) return;
 
     try {
-      const response = await fetch('http://localhost:8080/api/comments', {
+      const response = await fetch(`${baseUrl}/api/comments`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -180,7 +182,7 @@ export default function Board({ currentTab = 'qna', setCurrentPage, user, isLogg
       if (response.ok) {
         setCommentText('');
         // 댓글 새로고침
-        const res = await fetch(`http://localhost:8080/api/comments?postId=${selectedPost.id}`);
+        const res = await fetch(`${baseUrl}/api/comments?postId=${selectedPost.id}`);
         if (res.ok) {
           const data = await res.json();
           setComments(data);
@@ -199,7 +201,7 @@ export default function Board({ currentTab = 'qna', setCurrentPage, user, isLogg
     if (!window.confirm('댓글을 삭제하시겠습니까?')) return;
 
     try {
-      const response = await fetch(`http://localhost:8080/api/comments/${commentId}`, {
+      const response = await fetch(`${baseUrl}/api/comments/${commentId}`, {
         method: 'DELETE',
         headers: {
           'Authorization': `Bearer ${localStorage.getItem('token')}`
@@ -207,7 +209,7 @@ export default function Board({ currentTab = 'qna', setCurrentPage, user, isLogg
       });
       if (response.ok) {
         // 댓글 새로고침
-        const res = await fetch(`http://localhost:8080/api/comments?postId=${selectedPost.id}`);
+        const res = await fetch(`${baseUrl}/api/comments?postId=${selectedPost.id}`);
         if (res.ok) {
           const data = await res.json();
           setComments(data);
@@ -237,7 +239,7 @@ export default function Board({ currentTab = 'qna', setCurrentPage, user, isLogg
     if (!editingCommentText.trim()) return;
 
     try {
-      const response = await fetch(`http://localhost:8080/api/comments/${commentId}`, {
+      const response = await fetch(`${baseUrl}/api/comments/${commentId}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -251,7 +253,7 @@ export default function Board({ currentTab = 'qna', setCurrentPage, user, isLogg
         setEditingCommentId(null);
         setEditingCommentText('');
         // 댓글 새로고침
-        const res = await fetch(`http://localhost:8080/api/comments?postId=${selectedPost.id}`);
+        const res = await fetch(`${baseUrl}/api/comments?postId=${selectedPost.id}`);
         if (res.ok) {
           const data = await res.json();
           setComments(data);
@@ -366,7 +368,7 @@ export default function Board({ currentTab = 'qna', setCurrentPage, user, isLogg
     }
 
     try {
-      const response = await fetch(`http://localhost:8080/api/posts/${selectedPost.id}`, {
+      const response = await fetch(`${baseUrl}/api/posts/${selectedPost.id}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -402,7 +404,7 @@ export default function Board({ currentTab = 'qna', setCurrentPage, user, isLogg
     if (!window.confirm('정말 삭제하시겠습니까?')) return;
 
     try {
-      const response = await fetch(`http://localhost:8080/api/posts/${selectedPost.id}`, {
+      const response = await fetch(`${baseUrl}/api/posts/${selectedPost.id}`, {
         method: 'DELETE',
         headers: {
           'Authorization': `Bearer ${localStorage.getItem('token')}`
@@ -449,7 +451,7 @@ export default function Board({ currentTab = 'qna', setCurrentPage, user, isLogg
     }
 
     try {
-      const response = await fetch('http://localhost:8080/api/posts', {
+      const response = await fetch(`${baseUrl}/api/posts`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
