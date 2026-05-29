@@ -17,7 +17,10 @@ const app = express();
 const PORT = process.env.PORT || 8080;
 
 // 미들웨어 설정
-app.use(cors());
+app.use(cors({
+  origin: true,
+  credentials: true
+}));
 app.use(express.json());
 
 // 라우터 등록
