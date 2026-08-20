@@ -1,16 +1,137 @@
-# React + Vite
+# SUDO 공식 홈페이지
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+한성대학교 CS/AI 소모임 **SUDO**의 공식 홈페이지입니다. 소모임 소개, 활동 아카이브, 스터디 개설·신청, Q&A·공모전 게시판, 관리자 페이지를 제공합니다.
 
-Currently, two official plugins are available:
+> **3인 팀 프로젝트** · 2026.05.18 ~ 06.10 (약 3주)
+> 원본 저장소: https://github.com/rkdworn/sudo_web
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+**배포:** 백엔드·DB는 운영 중이며, 프론트엔드 배포는 종료된 상태입니다.
 
-## React Compiler
+![메인](docs/main.png)
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+---
 
-## Expanding the ESLint configuration
+## 제 역할
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+- **DB 설계 및 구현** — 테이블·스키마 설계, ERD 작성, 실제 구현까지 담당했습니다.
+- **프론트엔드** — 팀원과 함께 작업했습니다.
+- **기획·화면 설계** — 팀 전체가 함께 논의했습니다.
+
+3인이 각각 프론트 / DB / 백엔드를 맡고 시작했지만, 중반부터는 경계 없이 서로의 영역을 함께 작업했습니다.
+
+구현 과정에서 AI 도구를 많이 사용했습니다. **제가 설계 의도까지 설명할 수 있는 범위는 DB 부분입니다.**
+
+---
+
+## 화면
+
+| 소개 | 활동 아카이브 |
+|---|---|
+| ![소개](docs/introduction.png) | ![활동](docs/activities.png) |
+
+| 스터디 목록 | 게시판 |
+|---|---|
+| ![스터디](docs/study.png) | ![게시판](docs/board.png) |
+
+학번을 ID로 사용하는 로그인 구조입니다.
+
+![로그인](docs/login.png)
+
+---
+
+## 기술 스택
+
+| 영역 | 기술 |
+|---|---|
+| Frontend | React, Vite |
+| Backend | Node.js, Express |
+| Database | MySQL (`mysql2`) |
+| Deploy | Vercel |
+
+```
+sudo_web/
+├── src/                # React 프론트엔드
+│   └── pages/          # Board, Signup, Admin ...
+├── backend/
+│   ├── index.js        # Express 진입점
+│   ├── db.js           # MySQL 연결
+│   ├── middleware/     # 인증 미들웨어
+│   └── routes/         # auth, posts, comments, studies, admin
+└── index.html
+```
+
+---
+
+## DB 설계
+
+![ERD](docs/erd.png)
+
+### 테이블 구성
+
+| 테이블 | 역할 |
+|---|---|
+| `Member` | 회원. 학번을 로그인 ID로 사용하며, 관심 트랙을 1·2지망으로 저장 |
+| `Role` | 권한. `Member`가 `role_id`로 참조 |
+| `Study` | 개설된 스터디. 모집 상태(`status`)와 개설자를 보관 |
+| `QAPost` | Q&A 게시글. 조회수 포함 |
+| `ContestPost` | 공모전·해커톤 모집글. 마감기한 보관 |
+| `Condition` | 공모전 모집 조건 (인원 수, 제한 학년) |
+
+비밀번호는 `bcrypt`로 해시하여 저장합니다.
+
+### 설계 시 판단한 것
+
+**이 부분은 AI 도구를 사용하지 않고 팀원들과 직접 논의해 결정했습니다.**
+
+**권한을 별도 테이블로 분리** — 게시글 관리와 회원 관리를 할 관리자 계정이 필요했습니다. `Member`에 관리자 여부를 직접 넣는 대신 `Role` 테이블로 빼고 `role_id`로 참조하게 했습니다.
+
+**관심 트랙을 1·2트랙으로 저장** — 한성대는 학과보다 트랙 단위로 구분되는 전공이 많습니다. 학과명 하나를 받는 대신 `first_track` / `second_track`으로 나눠, 실제 학교 구조에 맞게 회원 정보를 담았습니다.
+
+**게시판을 용도별로 분리** — Q&A와 공모전 모집은 성격이 달라 각각 `QAPost`, `ContestPost`로 나눴습니다. 실제로 필요한 필드도 달랐습니다 (`view_count` vs `deadline`, `contest_name`).
+
+**`member_id2` 컬럼** — 게시글 작성자와 댓글 작성자를 구분하려는 의도로 넣었습니다. 다만 이 방식에는 한계가 있습니다 (아래 참고).
+
+---
+
+## 실행 방법
+
+```bash
+git clone https://github.com/sxnhxa/sudo-web.git
+cd sudo-web
+
+# 프론트엔드
+npm install
+npm run dev
+
+# 백엔드 (별도 터미널)
+cd backend
+npm install
+node index.js
+```
+
+환경변수는 `.env.example`을 참고해 작성합니다.
+
+| 변수 | 설명 |
+|---|---|
+| `VITE_API_URL` | 프론트가 호출할 백엔드 주소 |
+| `DB_*` | MySQL 접속 정보 (백엔드 전용) |
+
+⚠️ `VITE_` 접두사가 붙은 변수는 빌드 결과물에 그대로 포함됩니다. DB 비밀번호 같은 값은 절대 `VITE_`로 시작하면 안 됩니다.
+
+---
+
+## 한계와 개선 계획
+
+정확하게 남깁니다.
+
+| 한계 | 설명 |
+|---|---|
+| **`phone_number`를 INT로 선언** | 전화번호는 숫자처럼 보이지만 계산 대상이 아닌 식별자입니다. INT로 저장하면 앞자리 0이 사라지고, 하이픈이나 국가번호를 담을 수 없습니다. 같은 테이블에서 학번(`student_id`)은 VARCHAR로 선언해 놓고 전화번호에는 같은 기준을 적용하지 못했습니다. |
+| **`Condition` 테이블이 고아 상태** | 공모전 모집 조건을 담으려 만들었지만 `ContestPost`와의 관계를 설정하지 않았습니다. 외래키로 연결해야 의미가 있습니다. |
+| **댓글을 컬럼으로 표현하려 한 점** | 게시글 테이블 안에 `member_id2`를 두어 댓글 작성자를 담으려 했으나, 한 게시글에 댓글이 여러 개 달리면 컬럼 하나로는 표현할 수 없습니다. 댓글은 별도 테이블로 분리하고 `post_id`로 게시글을 참조하는 것이 맞습니다. |
+| **ERD와 구현이 어긋남** | 백엔드에 댓글 API(`routes/comments.js`)가 있지만 ERD에는 댓글 테이블이 없습니다. 설계 이후 추가된 기능이 문서에 반영되지 않았습니다. |
+| **CORS를 전면 허용** | `cors({ origin: true })`로 모든 출처를 허용하고 있습니다. 개발 편의를 위한 설정이며, 실제 서비스라면 도메인을 지정해야 합니다. |
+| **환경변수 미설정 시 조용히 실패** | 프론트가 `VITE_API_URL \|\| 'http://localhost:8080'` 형태로 폴백합니다. 배포 시 변수를 빠뜨리면 화면은 뜨지만 데이터가 오지 않습니다. |
+| **AI 의존** | 구현의 상당 부분을 AI 도구로 작성했고, DB 외 영역은 코드 수준으로 설명하기 어렵습니다. |
+
+**다시 만든다면** — ERD를 그리고 끝내는 게 아니라 기능이 추가될 때마다 갱신하겠습니다. 이번에 댓글 기능이 문서에서 누락된 것이, 설계 문서를 살아 있는 문서로 관리하지 않으면 금방 쓸모없어진다는 걸 보여줬습니다.
